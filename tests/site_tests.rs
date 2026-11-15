@@ -53,3 +53,31 @@ fn test_builds_configured_assets_and_optional_reports() {
         "{}\n"
     );
 }
+
+#[test]
+fn test_renders_readme_markdown_and_complete_relative_navigation() {
+    let project = tempdir().unwrap();
+    let readme = "# Hello\n\n[![CI](https://example.com/badge.svg)](https://example.com)\n\n### Usage\n\n**bold** and `code`.\n\n```rust\nfn main() {\n    println!(\"<hello>\");\n}\n```\n\n| A | B |\n| --- | --- |\n| one | two |\n\n- first\n- second\n";
+    fs::write(project.path().join("README.md"), readme).unwrap();
+    fs::write(project.path().join("README.zh_CN.md"), readme).unwrap();
+    let output = project.path().join("public");
+    build(project.path(), &output).unwrap();
+    let english = fs::read_to_string(output.join("index.html")).unwrap();
+    let chinese = fs::read_to_string(output.join("zh_CN/index.html")).unwrap();
+    for fragment in [
+        "<h3",
+        "<table>",
+        "<ul>",
+        "<strong>bold</strong>",
+        "<code>code</code>",
+        "<pre><code class=\"language-rust\">",
+        "    println!",
+        "<img src=",
+        "href=\"zh_CN/index.html\"",
+        "name=\"viewport\"",
+    ] {
+        assert!(english.contains(fragment), "missing {fragment}: {english}");
+    }
+    assert!(chinese.contains("href=\"../index.html\""));
+    assert!(chinese.contains("href=\"../zh_CN/index.html\""));
+}

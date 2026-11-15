@@ -57,7 +57,6 @@ pub fn build(project: &Path, output: &Path) -> Result<()> {
         fs::remove_dir_all(&output).with_context(|| format!("failed to clean pages output {}", output.display()))?;
     }
     fs::create_dir_all(&output)?;
-    let mut links = String::new();
     for (language, definition) in &config.languages {
         let source = project.join(&definition.readme);
         if !source.is_file() {
@@ -72,12 +71,22 @@ pub fn build(project: &Path, output: &Path) -> Result<()> {
         }
         let title = config.site_title.as_deref().unwrap_or(language);
         let body = markdown_to_html(&fs::read_to_string(source)?, title);
+        let depth = Path::new(&definition.output).components().count().saturating_sub(1);
+        let prefix = "../".repeat(depth);
+        let links = config
+            .languages
+            .values()
+            .filter(|item| project.join(&item.readme).is_file())
+            .map(|item| {
+                format!(
+                    "<a href=\"{}{}\">{}</a> ",
+                    prefix,
+                    html_attr(&item.output),
+                    html_text(&item.label)
+                )
+            })
+            .collect::<String>();
         fs::write(&destination, page(title, &body, &links))?;
-        links.push_str(&format!(
-            "<a href=\"{}\">{}</a> ",
-            html_attr(&definition.output),
-            html_text(&definition.label)
-        ));
     }
     copy_assets(project, &output, &config)?;
     Ok(())

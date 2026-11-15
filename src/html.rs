@@ -8,11 +8,12 @@
 
 //! Converts the supported README subset into standalone HTML.
 
-/// Converts headings and paragraphs from the supported Markdown subset to HTML.
+/// Converts CommonMark and GitHub tables, strikethrough, and task lists to
+/// HTML.
 ///
 /// The `title` argument is retained for the renderer interface but is not
-/// emitted by this conversion step. Text is HTML-escaped before supported
-/// inline markers are replaced.
+/// emitted by this conversion step. Markdown structure and escaping are handled
+/// by the CommonMark parser.
 ///
 /// # Parameters
 ///
@@ -25,35 +26,14 @@
 /// Returns the converted HTML fragment without a document wrapper.
 #[must_use]
 pub(crate) fn markdown_to_html(markdown: &str, title: &str) -> String {
+    let options = pulldown_cmark::Options::ENABLE_TABLES
+        | pulldown_cmark::Options::ENABLE_STRIKETHROUGH
+        | pulldown_cmark::Options::ENABLE_TASKLISTS;
+    let parser = pulldown_cmark::Parser::new_ext(markdown, options);
     let mut html = String::new();
-    for line in markdown.lines() {
-        let trimmed = line.trim();
-        if let Some(heading) = trimmed.strip_prefix("# ") {
-            html.push_str(&format!("<h1>{}</h1>\n", inline(heading)));
-        } else if let Some(heading) = trimmed.strip_prefix("## ") {
-            html.push_str(&format!("<h2>{}</h2>\n", inline(heading)));
-        } else if trimmed.is_empty() {
-            continue;
-        } else {
-            html.push_str(&format!("<p>{}</p>\n", inline(trimmed)));
-        }
-    }
+    pulldown_cmark::html::push_html(&mut html, parser);
     let _ = title;
     html
-}
-
-/// Converts supported inline Markdown markers into HTML tags.
-///
-/// # Parameters
-///
-/// * `value` - Raw inline text containing supported marker characters.
-///
-/// # Returns
-///
-/// Returns HTML with supported strong and code markers replaced by tags.
-#[must_use]
-fn inline(value: &str) -> String {
-    html_text(value).replace("**", "<strong>").replace('`', "<code>")
 }
 
 /// Escapes text characters that have HTML significance.
@@ -99,8 +79,9 @@ pub(crate) fn html_attr(value: &str) -> String {
 #[must_use]
 pub(crate) fn page(title: &str, body: &str, links: &str) -> String {
     format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><title>{}</title><style>body{{max-width:960px;margin:2rem auto;padding:0 1rem;font:16px system-ui;line-height:1.6}}code{{background:#eef;padding:.1rem .3rem}}</style></head><body><nav>{}</nav>{}</body></html>\n",
+        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>{}</title><style>{}</style></head><body><nav>{}</nav>{}</body></html>\n",
         html_text(title),
+        include_str!("site.css"),
         links,
         body
     )
