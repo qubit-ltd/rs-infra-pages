@@ -31,8 +31,12 @@ fn test_remote_ci_bootstrap_uses_https_for_public_tools_repository() {
         "update-infra.sh must not use an SSH repository URL"
     );
     assert!(
-        !bootstrap.contains("git@github.com:"),
-        "bootstrap.sh must not use an SSH repository URL"
+        bootstrap.contains("git@github.com:*)"),
+        "bootstrap.sh must accept SCP-style SSH repository URLs"
+    );
+    assert!(
+        bootstrap.contains("ssh://git@github.com/*)"),
+        "bootstrap.sh must accept ssh:// repository URLs"
     );
     assert!(
         !snapshot.contains("git@github.com:"),
