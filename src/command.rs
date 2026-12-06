@@ -12,7 +12,7 @@ use clap::Subcommand;
 
 /// Lists the operations supported by the command-line interface.
 #[derive(Debug, Subcommand)]
-pub(crate) enum Command {
+pub(super) enum Command {
     /// Renders configured README files into the output directory.
     Build,
     /// Creates a compressed pages artifact.

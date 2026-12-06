@@ -14,32 +14,16 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::Parser;
-mod command;
-
-use command::Command;
 use qubit_infra_pages::build;
 use qubit_infra_pages::create_artifact;
 use qubit_infra_pages::deploy_github_pages;
 use qubit_infra_pages::publish_github_pages;
 
-/// Defines the command-line options for the pages tool.
-#[derive(Debug, Parser)]
-#[command(name = "rs-infra-pages")]
-struct Cli {
-    /// Selects the project directory to process.
-    #[arg(long, default_value = ".")]
-    project: PathBuf,
-    /// Selects the directory where generated pages are written.
-    #[arg(long, default_value = "public")]
-    output: PathBuf,
-    /// Selects the artifact path used by artifact and deploy commands.
-    #[arg(long, default_value = "pages-artifact.tar.gz")]
-    artifact: PathBuf,
-    /// Selects the operation to perform.
-    #[command(subcommand)]
-    command: Command,
-}
+mod cli;
+mod command;
 
+use self::cli::Cli;
+use self::command::Command;
 /// Parses command-line arguments, executes the selected operation, and reports
 /// its outcome to the user.
 ///
