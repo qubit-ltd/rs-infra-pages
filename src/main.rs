@@ -14,42 +14,16 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::Parser;
-use clap::Subcommand;
 use qubit_infra_pages::build;
 use qubit_infra_pages::create_artifact;
 use qubit_infra_pages::deploy_github_pages;
 use qubit_infra_pages::publish_github_pages;
 
-/// Defines the command-line options for the pages tool.
-#[derive(Debug, Parser)]
-#[command(name = "rs-infra-pages")]
-struct Cli {
-    /// Selects the project directory to process.
-    #[arg(long, default_value = ".")]
-    project: PathBuf,
-    /// Selects the directory where generated pages are written.
-    #[arg(long, default_value = "public")]
-    output: PathBuf,
-    /// Selects the artifact path used by artifact and deploy commands.
-    #[arg(long, default_value = "pages-artifact.tar.gz")]
-    artifact: PathBuf,
-    /// Selects the operation to perform.
-    #[command(subcommand)]
-    command: Command,
-}
+mod cli;
+mod command;
 
-/// Lists the operations supported by the command-line interface.
-#[derive(Debug, Subcommand)]
-enum Command {
-    /// Renders configured README files into the output directory.
-    Build,
-    /// Creates a compressed pages artifact.
-    Artifact,
-    /// Creates a compressed artifact for deployment by GitHub Pages Actions.
-    Deploy,
-    /// Creates the default GitHub Pages artifact in the project directory.
-    PublishGithubPages,
-}
+use self::cli::Cli;
+use self::command::Command;
 
 /// Parses command-line arguments, executes the selected operation, and reports
 /// its outcome to the user.
@@ -162,7 +136,7 @@ mod tests {
     use super::execute;
 
     #[test]
-    fn execute_builds_and_archives_using_project_relative_paths() {
+    fn test_execute_builds_and_archives_using_project_relative_paths() {
         let project = tempdir().expect("temporary project directory should be created");
         fs::write(project.path().join("README.md"), "# Pages").expect("README should be written");
         let project_path = project.path().to_str().expect("project path should be UTF-8");
@@ -209,7 +183,7 @@ mod tests {
     }
 
     #[test]
-    fn execute_returns_an_error_for_a_missing_project() {
+    fn test_execute_returns_an_error_for_a_missing_project() {
         let project = tempdir().expect("temporary project directory should be created");
         let missing = project.path().join("missing");
         let cli = Cli::try_parse_from([
